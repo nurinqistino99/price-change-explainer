@@ -192,3 +192,13 @@ the reason themselves.
 | `submission/` | Cost estimate and evaluation |
 | `logs/` | Run log of AI calls (no keys) |
 | `installer/`, `.github/workflows/` | Installer build and release |
+
+## Screenshots
+
+**Explaining a product's price change** (sample data, product 200001, AI summary checked against the sources):
+
+![Result](docs/screenshots/result.png)
+
+**Settings** (key shown masked, data folders, or the built-in sample):
+
+![Settings](docs/screenshots/settings.png)
