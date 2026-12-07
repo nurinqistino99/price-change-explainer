@@ -1,0 +1,43 @@
+digraph G {
+  graph [rankdir=LR, fontname="Helvetica", fontsize=12, nodesep=0.35, ranksep=0.55, pad=0.3, bgcolor="white",
+         label="Price Change Explainer (Scenario 1): architecture and data flow", labelloc=t, fontsize=16];
+  node  [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=10.5, color="#5b6470", fillcolor="#ffffff"];
+  edge  [fontname="Helvetica", fontsize=9, color="#5b6470"];
+
+  subgraph cluster_legacy {
+    label="LEGACY (unchanged, read only)"; style="rounded,filled"; fillcolor="#eef0f3"; color="#9aa0a8"; fontsize=11;
+    sap  [label="Legacy SAP (SQL Server in Docker)\nMM03 · CS03 · ME13 · SE16 · EXPORT\nNO database connection", fillcolor="#e1e4e8"];
+    exp  [label="exports/  (SAP downloads)\nSAP_EXPORT_COSTED_BOM.csv\nSAP_EXPORT_PRICE_CONDITIONS.csv\nSE16_LFA1.txt · SE16_TCURR.txt"];
+    com  [label="company_files/  (Excel, outside SAP)\nprice_lists/PriceList_<item>_*.xlsx (49)\nOld Product Bom/OldBOM_FY2025_*.xlsx (12)"];
+    sap -> exp [label="EXPORT screen\nwrites files"];
+  }
+
+  subgraph cluster_new {
+    label="NEW: this repository (runs on the user's PC, 127.0.0.1 only)"; style="rounded,filled"; fillcolor="#e7f1f2"; color="#0f5c63"; fontsize=11;
+    safe [label="safe_files.py\ntype · size · zip check\nformulas never evaluated"];
+    load [label="Cleaning\nload_sap.py · load_prices.py\nload_pricelists.py · load_oldbom.py\n(every row keeps file | sheet | row)"];
+    cmp  [label="compare_bom.py + costing.py\nnew BOM vs old BOM, delta, share\nsupplier effect · flags · conflicts\nSAP/Excel conflicts · unsure remarks", fillcolor="#ffffff", penwidth=1.6];
+    pay  [label="explain.build_payload\nchanged items, row ids,\nsupplier remarks, flags,\nsupplier effects"];
+    chk  [label="Answer checks (code)\nevery cited row id exists\nno number outside the data\nelse: fallback text"];
+    ui   [label="Local page (app.py + web/)\nCSP · local only · CSRF token\ntext inserted as text only"];
+    cfg  [label="config.py\nenv/.env (developers) →\n%APPDATA%\\PriceChangeExplainer\\settings.json", fillcolor="#fff6d8"];
+    log  [label="logs/run_log.jsonl\ninput · output · tokens · time\n(no key)", fillcolor="#fff6d8"];
+    prm  [label="prompts/explain_v2.txt\n(versioned)", fillcolor="#fff6d8"];
+  }
+
+  ai   [label="AI service (OpenAI-compatible API)\nmodel from settings\ntimeout · 3 retries", fillcolor="#fde8e4", color="#a3321f"];
+  user [label="Procurement user\n(browser)", shape=ellipse, fillcolor="#ffffff"];
+
+  exp -> safe [label="read only"];
+  com -> safe [label="read only"];
+  safe -> load -> cmp;
+  cmp -> pay [label="top 5 items"];
+  prm -> pay [style=dashed];
+  pay -> ai [label="HTTPS + key\n(server side)", color="#a3321f"];
+  ai -> chk [label="summary\n[R1] [R7]…", color="#a3321f"];
+  cmp -> chk [label="facts + sources"];
+  chk -> ui;
+  chk -> log [style=dashed];
+  cfg -> ai [style=dashed, label="key"];
+  ui -> user [dir=both, label="choose product /\nanswer with sources"];
+}

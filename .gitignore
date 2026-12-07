@@ -1,17 +1,33 @@
+# secrets and local settings
 .env
 *.key
-__pycache__/
+settings.json
+
+# Python
 .venv/
+.venv-build/
+__pycache__/
+.pytest_cache/
+
+# Node (not used here; listed as SUBMISSION.md section 2 asks)
+node_modules/
+.nuxt/
+.output/
+.data/
+
+# build output: the installer goes to the GitHub Release, never into git
 build/
 dist/
 *.exe
 *.sqlite
 *.db
+
+# the full legacy data and generated files stay out of the repository
 exports/
 company_files/
 data/
 legacy-sap-image.tar
 
-# ...but the small sample is part of the repository (SUBMISSION.md 3.6)
+# ...but the small sample is part of the repository (SUBMISSION.md section 3.6)
 !sample_data/exports/
-!sample_data/company_files/.venv-build/
+!sample_data/company_files/

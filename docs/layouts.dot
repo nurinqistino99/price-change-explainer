@@ -1,0 +1,16 @@
+digraph L {
+  graph [rankdir=TB, fontname="Helvetica", nodesep=0.3, ranksep=0.35, pad=0.25, label="Two layouts, one code base", labelloc=t, fontsize=15];
+  node [shape=box, style="rounded,filled", fillcolor="#ffffff", fontname="Helvetica", fontsize=10, color="#5b6470"];
+  subgraph cluster_src { label="A. From source (developers)"; style="rounded,filled"; fillcolor="#eef0f3"; color="#9aa0a8";
+    s1 [label="git clone · pip install -r requirements.txt"];
+    s2 [label=".env (copied from .env.example)\nkey · model · SAP_EXPORTS · SAP_COMPANY"];
+    s3 [label="python src/launcher.py  → http://127.0.0.1:8765\nor CLI: src/explain.py 200001 · src/evaluate.py"];
+    s4 [label="logs/ and data/ inside the repository\nsample_data/ when no folders are set"];
+    s1 -> s2 -> s3 -> s4; }
+  subgraph cluster_inst { label="B. Installed (users)"; style="rounded,filled"; fillcolor="#e7f1f2"; color="#0f5c63";
+    i1 [label="PriceChangeExplainer-Setup-x.y.z.exe (GitHub Release)\nPython + libraries + page + prompts + sample inside"];
+    i2 [label="Install folder (read only)\n%LOCALAPPDATA%\\Programs\\PriceChangeExplainer"];
+    i3 [label="Shortcut → PriceChangeExplainer.exe (console window)\nfree port on 127.0.0.1 · opens the browser\nclosing the window stops it"];
+    i4 [label="First-run pop-up → %APPDATA%\\PriceChangeExplainer\\settings.json\nlogs/ and data/ in the same user folder"];
+    i1 -> i2 -> i3 -> i4; }
+}
