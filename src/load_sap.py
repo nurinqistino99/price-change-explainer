@@ -1,8 +1,9 @@
 """Load and clean the SAP costed BOM export (SAP_EXPORT_COSTED_BOM.csv)."""
 import os
 import pandas as pd
-from config import exports_dir
 
+from config import exports_dir
+from safe_files import read_text_table
 
 
 def to_number(s):
@@ -18,9 +19,9 @@ def to_number(s):
 
 
 def load_costed_bom():
-    df = pd.read_csv(
+    df = read_text_table(
         os.path.join(exports_dir(), "SAP_EXPORT_COSTED_BOM.csv"),
-        sep=";", skiprows=4, dtype=str, encoding="utf-8-sig",
+        sep=";", skiprows=4, encoding="utf-8-sig",
     ).fillna("")
     # Drop the dashed separator row, page headers and blank rows
     df = df[df["Product"].str.strip().str.fullmatch(r"\d+")].copy()

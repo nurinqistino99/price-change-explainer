@@ -8,6 +8,7 @@ from load_oldbom import load_old_bom
 from load_pricelists import load_pricelists
 from load_prices import load_price_conditions
 from costing import load_shared, supplier_effects
+from safe_files import to_csv_safe
 
 VAGUE = {"", "-", "price up", "no change", "unchanged", "tbc", "hold price",
          "same as last year", "same as last year ?", "price revision for next year ?",
@@ -110,7 +111,7 @@ if __name__ == "__main__":
     print(cmp_[cmp_["status"] != "same"][cols].round(4).to_string(index=False))
 
     os.makedirs("data", exist_ok=True)
-    cmp_.to_csv(os.path.join("data", f"compare_{product}.csv"), index=False)
+    to_csv_safe(cmp_, os.path.join("data", f"compare_{product}.csv"))  # formula-safe CSV
 
     shared = load_shared()
     print(f"\nTop {top} contributors, with 2026 reasons:")

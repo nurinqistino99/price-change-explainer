@@ -4,14 +4,15 @@ import os
 import pandas as pd
 from config import exports_dir
 from load_sap import load_costed_bom
+from safe_files import read_text_table
 from load_prices import load_price_conditions
 
 COSTING_DATE = pd.Timestamp("2026-12-01")
 
 
 def load_fx():
-    df = pd.read_csv(os.path.join(exports_dir(), "SE16_TCURR.txt"),
-                     sep="\t", skiprows=3, dtype=str).fillna("")
+    df = read_text_table(os.path.join(exports_dir(), "SE16_TCURR.txt"),
+                         sep="\t", skiprows=3).fillna("")
     df = df[df["GDATU"].str.strip().str.fullmatch(r"\d+")].copy()
     # SAP stores the date inverted: 99999999 - yyyymmdd
     df["valid_from"] = pd.to_datetime(

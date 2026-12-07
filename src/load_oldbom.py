@@ -4,6 +4,7 @@ import glob
 import openpyxl
 import pandas as pd
 from config import company_dir
+from safe_files import open_workbook, warn
 
 WANTED = {
     "item": "item", "part": "part no", "desc": "part description",
@@ -30,10 +31,13 @@ def load_old_bom():
     for path in sorted(glob.glob(pattern)):
         fname = os.path.basename(path)
         product = fname.split("_")[2]
-        wb = openpyxl.load_workbook(path, data_only=True)
+        # data_only=True: read the values Excel saved; never evaluate formulas ourselves
+        wb = open_workbook(path, data_only=True)
+        if wb is None:
+            continue
         ws, header, col = find_costing_sheet(wb)
         if ws is None:
-            print(f"WARNING: no costing sheet in {fname}, sheets: {wb.sheetnames}")
+            warn(f"{fname}: no costing sheet found (sheets: {wb.sheetnames}), skipped")
             continue
         get = lambda r, k: ws.cell(r, col[k]).value if k in col else None
         current = None

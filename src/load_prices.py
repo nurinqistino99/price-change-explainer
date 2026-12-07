@@ -3,12 +3,13 @@ import os
 import pandas as pd
 from config import exports_dir
 from load_sap import to_number
+from safe_files import read_text_table
 
 
 def load_price_conditions():
-    df = pd.read_csv(
+    df = read_text_table(
         os.path.join(exports_dir(), "SAP_EXPORT_PRICE_CONDITIONS.csv"),
-        sep=";", skiprows=4, dtype=str, encoding="utf-8-sig",
+        sep=";", skiprows=4, encoding="utf-8-sig",
     ).fillna("")
     df = df[df["Vendor"].str.strip().str.fullmatch(r"\d+")].copy()
     for c in ["Vendor", "Material"]:

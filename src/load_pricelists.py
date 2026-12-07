@@ -10,6 +10,7 @@ import difflib
 import pandas as pd
 import openpyxl
 from config import exports_dir, company_dir
+from safe_files import is_formula, open_workbook, read_text_table, warn
 
 # A header row is a row with a cell that starts with one of these
 DATE_STARTS = ("date", "eff", "tarikh")
@@ -31,9 +32,9 @@ OPTIONAL_WORDS = {  # only in some layouts
 
 
 def load_suppliers():
-    df = pd.read_csv(
+    df = read_text_table(
         os.path.join(exports_dir(), "SE16_LFA1.txt"),
-        sep="\t", skiprows=3, dtype=str,
+        sep="\t", skiprows=3,
     ).fillna("")
     df["LIFNR"] = df["LIFNR"].str.strip().str.lstrip("0")
     df["NAME1"] = df["NAME1"].str.strip()
@@ -151,10 +152,12 @@ def load_pricelists():
     for path in sorted(glob.glob(os.path.join(company_dir(), "price_lists", "*.xlsx"))):
         fname = os.path.basename(path)
         item = fname.split("_")[1]
-        wb = openpyxl.load_workbook(path)
+        wb = open_workbook(path)  # type, size and damage checks; formulas not evaluated
+        if wb is None:
+            continue
         ws, header, col = find_price_sheet(wb)
         if ws is None:
-            print(f"WARNING: no price sheet found in {fname}, sheets: {wb.sheetnames}")
+            warn(f"{fname}: no price sheet found (sheets: {wb.sheetnames}), skipped")
             continue
         for r in range(header + 1, ws.max_row + 1):
             date_raw, _ = cell_value(ws, r, col["date"])
@@ -171,6 +174,12 @@ def load_pricelists():
             change_raw = (ws.cell(r, col["change"]).value
                           if "change" in col else None)
             per_raw = ws.cell(r, col["per"]).value if "per" in col else None
+            # A formula is never evaluated: '=B2*1.1' must not be read as the price 2
+            formula = is_formula(price_raw) or is_formula(why)
+            if formula:
+                warn(f"{fname} | {ws.title} | row {r}: holds a formula; shown without a price")
+                price_raw = None if is_formula(price_raw) else price_raw
+                why = None if is_formula(why) else why
             rows.append({
                 "item": item,
                 "date": parse_date(date_raw),
@@ -186,6 +195,7 @@ def load_pricelists():
                 "per": parse_price(per_raw),
                 "reason": str(why).strip() if why else "",  # original wording kept
                 "no_reply_yellow": row_is_yellow(ws, r),
+                "formula": formula,
                 "source_file": fname,
                 "source_sheet": ws.title,
                 "source_row": r,
