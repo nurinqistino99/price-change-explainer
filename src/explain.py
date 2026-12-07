@@ -13,8 +13,8 @@ import sys
 import time
 import urllib.error
 import urllib.request
-import config
 
+import config
 from compare_bom import compare, reasons_for
 from load_pricelists import load_pricelists
 
@@ -39,7 +39,8 @@ def build_payload(product, top):
             rid += 1
             rows.append({"id": f"R{rid}", "supplier": x["supplier"], "date": str(x["date"]),
                          "price": x["price"], "currency": x["cur"],
-                         "reason": x["reason"], "flag": x["flag"], "source": x["source"]})
+                         "reason": x["reason"], "flag": x["flag"], "source": x["source"],
+                         "warnings": x["warnings"]})
         items.append({"item": r["item"], "description": r["description"],
                       "old_cost": round(r["ext_old"], 4), "new_cost": round(r["ext_new"], 4),
                       "delta": round(r["delta"], 4),
@@ -60,6 +61,8 @@ def fallback_text(p):
             out.append("   No reason recorded")
         for r in good:
             out.append(f"   {r['supplier']} {r['date']}: '{r['reason']}' [{r['id']}] ({r['source']})")
+            for w in r.get("warnings", []):
+                out.append(f"      ! {w}")
     return "\n".join(out)
 
 
@@ -93,6 +96,7 @@ def check_citations(text, payload):
     valid = {r["id"] for it in payload["items"] for r in it["rows"]}
     cited = set(re.findall(r"\bR\d+\b", text))
     return sorted(cited - valid)
+
 
 def check_numbers(text, payload):
     """Numbers in the AI text must already exist in the data we sent."""

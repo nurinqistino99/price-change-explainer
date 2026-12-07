@@ -6,11 +6,12 @@ import pandas as pd
 from load_sap import load_costed_bom
 from load_oldbom import load_old_bom
 from load_pricelists import load_pricelists
+from load_prices import load_price_conditions
 
 VAGUE = {"", "-", "price up", "no change", "unchanged", "tbc", "hold price",
          "same as last year", "same as last year ?", "price revision for next year ?",
-         "no change ?", "competitive pricing"}
-
+         "no change ?", "competitive pricing",
+         "supplier said cost up", "see email", "increase"}
 
 def compare(product):
     new = load_costed_bom()
@@ -37,8 +38,35 @@ def compare(product):
     return m.sort_values("delta", key=lambda s: -s.abs()), total
 
 
+_CONFLICTS = None
+
+
+def price_conflicts(pl):
+    """(item, supplier, date) -> message, for 2026 price-list rows whose price differs from
+    the SAP condition valid on that date by more than SAP's 2-decimal rounding."""
+    pc = load_price_conditions()
+    pc = pc.assign(name=pc["Vendor name"].str.upper(),
+                   to=pc["Valid to"].fillna(pd.Timestamp("2262-01-01")))  # 31.12.9999 = open
+    rows = pl[(pl["date"].dt.year == 2026) & pl["supplier"].notna() & pl["price"].notna()]
+    out = {}
+    for _, r in rows.iterrows():
+        c = pc[(pc["Material"] == r["item"]) & (pc["name"] == r["supplier"])
+               & (pc["Valid from"] <= r["date"]) & (pc["to"] >= r["date"])]
+        if c.empty:
+            continue
+        sap = c.sort_values("Valid from").iloc[-1]
+        if abs(round(float(r["price"]), 2) - float(sap["Net price"])) > 0.0051:
+            out[(r["item"], r["supplier"], r["date"].date())] = (
+                f"SAP/EXCEL CONFLICT: SAP has {sap['Net price']:.2f} {sap['Crcy']} valid from "
+                f"{sap['Valid from'].date()}, the price list says {r['price']} {r['currency']}")
+    return out
+
+
 def reasons_for(item, pl):
-    """2026 price list rows for an item, with a quality flag."""
+    """2026 price list rows for an item, with a quality flag and warnings."""
+    global _CONFLICTS
+    if _CONFLICTS is None:
+        _CONFLICTS = price_conflicts(pl)
     r = pl[(pl["item"] == item) & (pl["date"].dt.year == 2026)].sort_values(["supplier_raw", "date"])
     out = []
     for _, x in r.iterrows():
@@ -51,10 +79,18 @@ def reasons_for(item, pl):
             flag = "SUPPLIER NOT IN SAP"
         else:
             flag = "ok"
+        warnings = []
+        if text.endswith("?"):
+            warnings.append("remark ends with '?': the supplier or item manager was unsure")
+        if not pd.isna(x["supplier"]):
+            c = _CONFLICTS.get((item, x["supplier"], x["date"].date()))
+            if c:
+                warnings.append(c)
         out.append({
             "supplier": x["supplier"] or x["supplier_raw"], "date": x["date"].date(),
             "price": x["price"], "cur": x["currency"], "reason": text, "flag": flag,
             "source": f'{x["source_file"]} | {x["source_sheet"]} | row {x["source_row"]}',
+            "warnings": warnings,
         })
     return out
 
@@ -73,7 +109,7 @@ if __name__ == "__main__":
     print(cmp_[cmp_["status"] != "same"][cols].round(4).to_string(index=False))
 
     os.makedirs("data", exist_ok=True)
-    cmp_.to_csv(f"data\\compare_{product}.csv", index=False)
+    cmp_.to_csv(os.path.join("data", f"compare_{product}.csv"), index=False)
 
     print(f"\nTop {top} contributors, with 2026 reasons:")
     for _, r in cmp_[cmp_["status"] != "same"].head(top).iterrows():
@@ -81,3 +117,5 @@ if __name__ == "__main__":
         for x in reasons_for(r["item"], pl):
             print(f"   [{x['flag']}] {x['supplier']} {x['date']} {x['price']} {x['cur']}: '{x['reason']}'")
             print(f"        {x['source']}")
+            for w in x["warnings"]:
+                print(f"        ! {w}")
