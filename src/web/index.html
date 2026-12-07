@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="csrf" content="{{CSRF}}">
+<title>Price Change Explainer</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <span class="mark" aria-hidden="true">Δ</span>
+    <div>
+      <h1>Price Change Explainer</h1>
+      <p class="sub">Why did a product cost more this year? Reasons come from the suppliers' own remarks.</p>
+    </div>
+  </div>
+  <button type="button" id="open-settings" class="ghost">Settings</button>
+</header>
+
+<main id="main">
+  <section class="ask card" aria-labelledby="ask-h">
+    <h2 id="ask-h">Choose a product</h2>
+    <form id="ask-form" class="ask-row">
+      <label for="product" class="visually-hidden">Product</label>
+      <select id="product" required><option value="">Loading products…</option></select>
+      <label class="check"><input type="checkbox" id="use-ai" checked> Add AI summary</label>
+      <button type="submit" id="ask-btn">Explain the change</button>
+    </form>
+    <p id="data-note" class="muted small"></p>
+  </section>
+
+  <div id="progress" class="progress" role="status" aria-live="polite" hidden>
+    <span class="spinner" aria-hidden="true"></span><span id="progress-text">Comparing BOMs…</span>
+  </div>
+  <div id="error" class="alert bad" role="alert" hidden></div>
+
+  <section id="result" hidden>
+    <div class="card headline">
+      <div>
+        <p class="eyebrow" id="r-product"></p>
+        <p class="big"><span id="r-old"></span> <span class="arrow">→</span> <span id="r-new"></span> <span class="unit">MYR</span></p>
+        <p id="r-change" class="change"></p>
+        <p class="muted small" id="r-counts"></p>
+      </div>
+      <div class="actions">
+        <a id="csv-link" class="button ghost" href="#">Download comparison (CSV)</a>
+        <button type="button" id="copy-btn" class="ghost">Copy answer as text</button>
+      </div>
+    </div>
+
+    <div class="card" id="ai-card">
+      <h2>Summary by theme <span class="tag" id="ai-tag"></span></h2>
+      <p id="ai-text" class="ai"></p>
+      <p id="ai-note" class="muted small"></p>
+    </div>
+
+    <div class="card">
+      <h2>Items that changed</h2>
+      <p class="muted small">Share = how much of the product's total change this item causes. Bars to the right went up, to the left went down.</p>
+      <div class="table-wrap">
+        <table id="items-table">
+          <thead><tr><th scope="col">Item</th><th scope="col" class="num">Last year</th><th scope="col" class="num">Now</th><th scope="col" class="num">Change</th><th scope="col">Share of change</th><th scope="col">Reason status</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div id="items-detail"></div>
+
+    <details class="card" id="warn-card" hidden>
+      <summary>Data warnings found while reading the files (<span id="warn-count"></span>)</summary>
+      <ul id="warn-list" class="small"></ul>
+    </details>
+    <p class="muted small" id="r-meta"></p>
+  </section>
+</main>
+
+<dialog id="setup" aria-labelledby="setup-h">
+  <form id="setup-form" method="dialog" novalidate>
+    <h2 id="setup-h">Set up Price Change Explainer</h2>
+    <p class="muted small">Saved only on this computer, in <code id="settings-path"></code>. Your key is never shown again in full.</p>
+
+    <fieldset>
+      <legend>1. Your AI service key</legend>
+      <label for="key">AI service key <span class="req">(required)</span></label>
+      <div class="inline">
+        <input id="key" type="password" autocomplete="off" spellcheck="false" placeholder="Paste your key">
+        <button type="button" id="test-key">Test key</button>
+      </div>
+      <p class="small muted">Get a key from your AI provider, for example <a href="https://platform.openai.com/api-keys" target="_blank" rel="noopener noreferrer">platform.openai.com/api-keys</a>. The AI service charges your own account; the README gives the cost per question.</p>
+      <p id="key-msg" class="small" role="status" aria-live="polite"></p>
+      <details>
+        <summary>Advanced</summary>
+        <label for="model">Model</label>
+        <input id="model" type="text" spellcheck="false">
+        <label for="base-url">Service address</label>
+        <input id="base-url" type="url" spellcheck="false">
+      </details>
+    </fieldset>
+
+    <fieldset>
+      <legend>2. Where are the files?</legend>
+      <label for="exports">Folder with the SAP export files</label>
+      <div class="inline">
+        <input id="exports" type="text" spellcheck="false" placeholder="e.g. C:\Capstone1_student\exports">
+        <button type="button" class="pick" data-target="exports">Browse…</button>
+      </div>
+      <p id="exports-msg" class="small" role="status" aria-live="polite"></p>
+      <label for="company">Folder with the company's Excel files</label>
+      <div class="inline">
+        <input id="company" type="text" spellcheck="false" placeholder="e.g. C:\Capstone1_student\company_files">
+        <button type="button" class="pick" data-target="company">Browse…</button>
+      </div>
+      <p id="company-msg" class="small" role="status" aria-live="polite"></p>
+      <label class="check"><input type="checkbox" id="use-sample"> Use sample data instead (product 200001 only)</label>
+    </fieldset>
+
+    <div class="dialog-actions">
+      <button type="button" id="cancel-setup" class="ghost">Cancel</button>
+      <button type="button" id="save-setup" disabled>Save and start</button>
+    </div>
+    <p id="save-msg" class="small" role="status" aria-live="polite"></p>
+  </form>
+</dialog>
+
+<script src="/static/app.js"></script>
+</body>
+</html>
