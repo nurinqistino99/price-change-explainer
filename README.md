@@ -7,13 +7,11 @@ Answers one question for the procurement team of Randicor Epic Sdn Bhd in second
 BOM sheet, shows which items went up or down and how much each one contributes, and quotes the reason each
 supplier gave in 2026, with the file, sheet and row it came from.
 
-> **Demo video (3 min):** `
+## Demo video
 
 https://github.com/user-attachments/assets/6f7bdab0-441d-403b-b649-1f29f758b8e5
 
-`
-
-![The answer for one product](docs/screenshot_answer.png)
+![The answer for one product](docs/screenshots/result.png)
 
 ## Which scenario fits you?
 
