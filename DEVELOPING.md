@@ -10,7 +10,7 @@ Users install the Windows installer (see README). This page is for developers.
 ## Run from source (Windows PowerShell)
 
 ```powershell
-git clone https://github.com/<YOUR-GITHUB>/price-change-explainer.git
+git clone https://github.com/nurinqistino99/price-change-explainer.git
 cd price-change-explainer
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1

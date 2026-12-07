@@ -20,7 +20,7 @@ https://github.com/user-attachments/assets/6f7bdab0-441d-403b-b649-1f29f758b8e5
 | Your company | Use |
 | --- | --- |
 | Suppliers keep emailing prices; the item manager keeps the Excel price lists. **Nothing changes.** | **This repository** (Scenario 1): the AI only finds and explains what is already written down |
-| Ready to let suppliers enter prices and reasons themselves on a web page | **[price-change-explainer-extended](https://github.com/<YOUR-GITHUB>/price-change-explainer-extended)** (Scenario 2) |
+| Ready to let suppliers enter prices and reasons themselves on a web page | **[price-change-explainer-extended](https://github.com/nurinqistino99/price-change-explainer-extended)** (Scenario 2) |
 
 ## The problem
 
@@ -36,7 +36,7 @@ screen writes and the company's Excel files, and never changes them.
 ## For users: install and use
 
 1. **Download** `PriceChangeExplainer-Setup-<version>.exe` from the
-   [Releases page](https://github.com/<YOUR-GITHUB>/price-change-explainer/releases/latest).
+   [Releases page](https://github.com/nurinqistino99/price-change-explainer/releases/latest).
 2. **Run it.** Windows may say "Windows protected your PC" because the installer is not code-signed:
    click **More info**, then **Run anyway**. Click Next until Finish. No Python, Docker or anything else is needed.
 3. **Open** "Price Change Explainer" from the Start menu or the desktop. A small black window opens (closing it
