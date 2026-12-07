@@ -1,6 +1,6 @@
 # Price Change Explainer (Scenario 1)
 
-**Author:** `<YOUR NAME>` · Capstone 1 · Licence: [MIT](LICENSE)
+**Author:** `Nurin Qistina binti Zairil Anuar` · Capstone 1 · Licence: [MIT](LICENSE)
 
 Answers one question for the procurement team of Randicor Epic Sdn Bhd in seconds instead of an hour:
 **"Why did this product cost more this year?"** It compares the new costed BOM from SAP with last year's
