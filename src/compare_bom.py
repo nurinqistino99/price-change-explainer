@@ -7,11 +7,12 @@ from load_sap import load_costed_bom
 from load_oldbom import load_old_bom
 from load_pricelists import load_pricelists
 from load_prices import load_price_conditions
+from costing import load_shared, supplier_effects
 
 VAGUE = {"", "-", "price up", "no change", "unchanged", "tbc", "hold price",
          "same as last year", "same as last year ?", "price revision for next year ?",
-         "no change ?", "competitive pricing",
-         "supplier said cost up", "see email", "increase"}
+         "no change ?", "competitive pricing"}
+
 
 def compare(product):
     new = load_costed_bom()
@@ -111,9 +112,14 @@ if __name__ == "__main__":
     os.makedirs("data", exist_ok=True)
     cmp_.to_csv(os.path.join("data", f"compare_{product}.csv"), index=False)
 
+    shared = load_shared()
     print(f"\nTop {top} contributors, with 2026 reasons:")
     for _, r in cmp_[cmp_["status"] != "same"].head(top).iterrows():
         print(f"\n{r['item']} {r['description']}  delta {r['delta']:+.4f} ({r['share_of_change_pct']:.1f}% of change)")
+        qty = r["qty_new"] if pd.notna(r["qty_new"]) else r["qty_old"]
+        for s in supplier_effects(product, r["item"], float(qty), shared):
+            note = f" ({s['note']})" if s["note"] else ""
+            print(f"   effect of {s['supplier']}: {s['effect']:+.4f} MYR{note}")
         for x in reasons_for(r["item"], pl):
             print(f"   [{x['flag']}] {x['supplier']} {x['date']} {x['price']} {x['cur']}: '{x['reason']}'")
             print(f"        {x['source']}")

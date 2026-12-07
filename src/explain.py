@@ -14,9 +14,12 @@ import time
 import urllib.error
 import urllib.request
 
+import pandas as pd
+
 import config
 from compare_bom import compare, reasons_for
 from load_pricelists import load_pricelists
+from costing import load_shared, supplier_effects
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PROMPT_FILE = os.path.join(ROOT, "prompts", "explain_v2.txt")
@@ -30,6 +33,7 @@ def load_env():
 def build_payload(product, top):
     cmp_, total = compare(product)
     pl = load_pricelists()
+    shared = load_shared()
     changed = cmp_[cmp_["status"] != "same"].head(top)
     rid = 0
     items = []
@@ -41,11 +45,13 @@ def build_payload(product, top):
                          "price": x["price"], "currency": x["cur"],
                          "reason": x["reason"], "flag": x["flag"], "source": x["source"],
                          "warnings": x["warnings"]})
+        qty = r["qty_new"] if not pd.isna(r["qty_new"]) else r["qty_old"]
         items.append({"item": r["item"], "description": r["description"],
                       "old_cost": round(r["ext_old"], 4), "new_cost": round(r["ext_new"], 4),
                       "delta": round(r["delta"], 4),
                       "share_of_change_pct": round(r["share_of_change_pct"], 1),
-                      "status": r["status"], "rows": rows})
+                      "status": r["status"], "rows": rows,
+                      "suppliers": supplier_effects(product, r["item"], float(qty), shared)})
     return {"product": product, "old_total": round(cmp_["ext_old"].sum(), 4),
             "new_total": round(cmp_["ext_new"].sum(), 4), "change": round(total, 4),
             "items": items}
@@ -56,6 +62,10 @@ def fallback_text(p):
     for it in p["items"]:
         out.append(f"{it['item']} {it['description']}: {it['delta']:+} MYR "
                    f"({it['share_of_change_pct']}% of change, {it['status']})")
+        for s in it.get("suppliers", []):
+            if abs(s["effect"]) >= 0.00005:
+                note = f" ({s['note']})" if s["note"] else ""
+                out.append(f"   effect of {s['supplier']}: {s['effect']:+} MYR{note}")
         good = [r for r in it["rows"] if r["flag"] == "ok"]
         if not good:
             out.append("   No reason recorded")
