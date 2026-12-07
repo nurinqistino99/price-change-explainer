@@ -3,7 +3,10 @@ import os
 import sys
 import openpyxl
 
-path = os.path.join(os.environ["SAP_COMPANY"], "price_lists", sys.argv[1])
+from config import company_dir
+
+
+path = os.path.join(os.environ[company_dir()], "price_lists", sys.argv[1])
 max_row = int(sys.argv[2]) if len(sys.argv) > 2 else 12
 wb = openpyxl.load_workbook(path)
 for ws in wb.worksheets:

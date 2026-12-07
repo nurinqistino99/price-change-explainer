@@ -1,12 +1,13 @@
 """Load and clean the SAP price conditions export (SAP_EXPORT_PRICE_CONDITIONS.csv)."""
 import os
 import pandas as pd
-from load_sap import EXPORTS, to_number
+from config import exports_dir
+from load_sap import to_number
 
 
 def load_price_conditions():
     df = pd.read_csv(
-        os.path.join(EXPORTS, "SAP_EXPORT_PRICE_CONDITIONS.csv"),
+        os.path.join(exports_dir(), "SAP_EXPORT_PRICE_CONDITIONS.csv"),
         sep=";", skiprows=4, dtype=str, encoding="utf-8-sig",
     ).fillna("")
     df = df[df["Vendor"].str.strip().str.fullmatch(r"\d+")].copy()

@@ -1,0 +1,138 @@
+"""Explain why a product's cost changed, using an LLM on pre-calculated data.
+
+All numbers come from compare_bom.py (code). The LLM only writes the summary.
+If the LLM fails, a plain fallback answer is printed instead.
+
+Usage:  python src\\explain.py 200001 [top_items]
+Settings (.env or environment): LLM_API_KEY, LLM_MODEL, LLM_BASE_URL (optional)
+"""
+import json
+import os
+import re
+import sys
+import time
+import urllib.error
+import urllib.request
+import config
+
+from compare_bom import compare, reasons_for
+from load_pricelists import load_pricelists
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+PROMPT_FILE = os.path.join(ROOT, "prompts", "explain_v2.txt")
+LOG_FILE = os.path.join(ROOT, "logs", "run_log.jsonl")
+
+
+def load_env():
+    config.load_env_file()
+
+
+def build_payload(product, top):
+    cmp_, total = compare(product)
+    pl = load_pricelists()
+    changed = cmp_[cmp_["status"] != "same"].head(top)
+    rid = 0
+    items = []
+    for _, r in changed.iterrows():
+        rows = []
+        for x in reasons_for(r["item"], pl):
+            rid += 1
+            rows.append({"id": f"R{rid}", "supplier": x["supplier"], "date": str(x["date"]),
+                         "price": x["price"], "currency": x["cur"],
+                         "reason": x["reason"], "flag": x["flag"], "source": x["source"]})
+        items.append({"item": r["item"], "description": r["description"],
+                      "old_cost": round(r["ext_old"], 4), "new_cost": round(r["ext_new"], 4),
+                      "delta": round(r["delta"], 4),
+                      "share_of_change_pct": round(r["share_of_change_pct"], 1),
+                      "status": r["status"], "rows": rows})
+    return {"product": product, "old_total": round(cmp_["ext_old"].sum(), 4),
+            "new_total": round(cmp_["ext_new"].sum(), 4), "change": round(total, 4),
+            "items": items}
+
+
+def fallback_text(p):
+    out = [f"Product {p['product']}: {p['old_total']} -> {p['new_total']} MYR ({p['change']:+})", ""]
+    for it in p["items"]:
+        out.append(f"{it['item']} {it['description']}: {it['delta']:+} MYR "
+                   f"({it['share_of_change_pct']}% of change, {it['status']})")
+        good = [r for r in it["rows"] if r["flag"] == "ok"]
+        if not good:
+            out.append("   No reason recorded")
+        for r in good:
+            out.append(f"   {r['supplier']} {r['date']}: '{r['reason']}' [{r['id']}] ({r['source']})")
+    return "\n".join(out)
+
+
+def call_llm(system, payload):
+    base = os.environ.get("LLM_BASE_URL", "https://api.openai.com/v1").rstrip("/")
+    body = json.dumps({
+        "model": os.environ["LLM_MODEL"],
+        "messages": [{"role": "system", "content": system},
+                     {"role": "user", "content": json.dumps(payload, ensure_ascii=False)}],
+    }).encode()
+    req = urllib.request.Request(base + "/chat/completions", data=body, headers={
+        "Content-Type": "application/json",
+        "Authorization": "Bearer " + os.environ["LLM_API_KEY"]})
+    for attempt in range(3):
+        try:
+            with urllib.request.urlopen(req, timeout=60) as resp:
+                data = json.load(resp)
+            break
+        except urllib.error.HTTPError as e:
+            msg = f"HTTP {e.code}: {e.read().decode()[:300]}"
+            # temporary errors: wait and try again
+            if e.code in (429, 500, 502, 503, 504) and attempt < 2:
+                time.sleep(3 * (attempt + 1))
+                continue
+            raise RuntimeError(msg) from None
+    return data["choices"][0]["message"]["content"], data.get("usage", {})
+
+
+def check_citations(text, payload):
+    """Every cited row id must exist in the data we sent."""
+    valid = {r["id"] for it in payload["items"] for r in it["rows"]}
+    cited = set(re.findall(r"\bR\d+\b", text))
+    return sorted(cited - valid)
+
+def check_numbers(text, payload):
+    """Numbers in the AI text must already exist in the data we sent."""
+    allowed = set(re.findall(r"\d+(?:\.\d+)?", json.dumps(payload)))
+    found = re.findall(r"\d+(?:\.\d+)?", re.sub(r"\bR\d+\b", "", text))
+    return sorted({n for n in found if n not in allowed})
+
+
+def log_run(entry):
+    os.makedirs(os.path.dirname(LOG_FILE), exist_ok=True)
+    with open(LOG_FILE, "a", encoding="utf-8") as f:
+        f.write(json.dumps(entry, ensure_ascii=False) + "\n")
+
+
+def main():
+    load_env()
+    product = sys.argv[1] if len(sys.argv) > 1 else "200001"
+    top = int(sys.argv[2]) if len(sys.argv) > 2 else 5
+    payload = build_payload(product, top)
+    system = open(PROMPT_FILE, encoding="utf-8").read()
+    t0 = time.time()
+    try:
+        ai, usage = call_llm(system, payload)
+        bad, badn = check_citations(ai, payload), check_numbers(ai, payload)
+        if bad or badn:
+            text = fallback_text(payload) + (
+                f"\n\n(AI summary rejected: unknown rows {bad}, numbers not in data {badn})")
+            status = "rejected"
+        else:
+            text = fallback_text(payload) + "\n\nSummary by theme (AI):\n" + ai
+            status = "ok"
+    except Exception as e:
+        text = f"(AI unavailable: {e}. Showing raw reasons.)\n\n" + fallback_text(payload)
+        usage, status = {}, "error"
+    secs = round(time.time() - t0, 2)
+    log_run({"product": product, "model": os.environ.get("LLM_MODEL"), "status": status,
+             "seconds": secs, "tokens": usage, "input": payload, "output": text})
+    print(text)
+    print(f"\n[{status}, {secs}s, tokens: {usage}]")
+
+
+if __name__ == "__main__":
+    main()

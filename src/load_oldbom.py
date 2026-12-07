@@ -3,7 +3,7 @@ import os
 import glob
 import openpyxl
 import pandas as pd
-from load_pricelists import COMPANY
+from config import company_dir
 
 WANTED = {
     "item": "item", "part": "part no", "desc": "part description",
@@ -26,7 +26,7 @@ def find_costing_sheet(wb):
 
 def load_old_bom():
     rows = []
-    pattern = os.path.join(COMPANY, "Old Product Bom", "*.xlsx")
+    pattern = os.path.join(company_dir(), "Old Product Bom", "*.xlsx")
     for path in sorted(glob.glob(pattern)):
         fname = os.path.basename(path)
         product = fname.split("_")[2]

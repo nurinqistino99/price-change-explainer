@@ -9,12 +9,7 @@ import glob
 import difflib
 import pandas as pd
 import openpyxl
-from load_sap import EXPORTS
-
-COMPANY = os.environ.get(
-    "SAP_COMPANY",
-    r"C:\Users\thund\Desktop\capstone_project\Capstone1_student\company_files",
-)
+from config import exports_dir, company_dir
 
 # A header row is a row with a cell that starts with one of these
 DATE_STARTS = ("date", "eff", "tarikh")
@@ -37,7 +32,7 @@ OPTIONAL_WORDS = {  # only in some layouts
 
 def load_suppliers():
     df = pd.read_csv(
-        os.path.join(EXPORTS, "SE16_LFA1.txt"),
+        os.path.join(exports_dir(), "SE16_LFA1.txt"),
         sep="\t", skiprows=3, dtype=str,
     ).fillna("")
     df["LIFNR"] = df["LIFNR"].str.strip().str.lstrip("0")
@@ -153,7 +148,7 @@ def find_price_sheet(wb):
 def load_pricelists():
     known = list(load_suppliers()["NAME1"].str.upper())
     rows = []
-    for path in sorted(glob.glob(os.path.join(COMPANY, "price_lists", "*.xlsx"))):
+    for path in sorted(glob.glob(os.path.join(company_dir(), "price_lists", "*.xlsx"))):
         fname = os.path.basename(path)
         item = fname.split("_")[1]
         wb = openpyxl.load_workbook(path)

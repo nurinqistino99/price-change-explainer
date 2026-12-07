@@ -2,14 +2,15 @@
 from PRICE_CONDITIONS + TCURR. Costing date: 01.12.2026."""
 import os
 import pandas as pd
-from load_sap import EXPORTS, load_costed_bom
+from config import exports_dir
+from load_sap import load_costed_bom
 from load_prices import load_price_conditions
 
 COSTING_DATE = pd.Timestamp("2026-12-01")
 
 
 def load_fx():
-    df = pd.read_csv(os.path.join(EXPORTS, "SE16_TCURR.txt"),
+    df = pd.read_csv(os.path.join(exports_dir(), "SE16_TCURR.txt"),
                      sep="\t", skiprows=3, dtype=str).fillna("")
     df = df[df["GDATU"].str.strip().str.fullmatch(r"\d+")].copy()
     # SAP stores the date inverted: 99999999 - yyyymmdd

@@ -1,10 +1,8 @@
 """Load and clean the SAP costed BOM export (SAP_EXPORT_COSTED_BOM.csv)."""
 import os
 import pandas as pd
+from config import exports_dir
 
-EXPORTS = os.environ.get(
-    "SAP_EXPORTS", r"C:\Users\thund\Desktop\capstone_project\Capstone1_student\exports"
-)
 
 
 def to_number(s):
@@ -21,7 +19,7 @@ def to_number(s):
 
 def load_costed_bom():
     df = pd.read_csv(
-        os.path.join(EXPORTS, "SAP_EXPORT_COSTED_BOM.csv"),
+        os.path.join(exports_dir(), "SAP_EXPORT_COSTED_BOM.csv"),
         sep=";", skiprows=4, dtype=str, encoding="utf-8-sig",
     ).fillna("")
     # Drop the dashed separator row, page headers and blank rows

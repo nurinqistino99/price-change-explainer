@@ -1,0 +1,83 @@
+"""Compare the current costed BOM (SAP) with last year's BOM (FY2025) and
+attach the 2026 supplier reasons for every item whose cost changed."""
+import os
+import sys
+import pandas as pd
+from load_sap import load_costed_bom
+from load_oldbom import load_old_bom
+from load_pricelists import load_pricelists
+
+VAGUE = {"", "-", "price up", "no change", "unchanged", "tbc", "hold price",
+         "same as last year", "same as last year ?", "price revision for next year ?",
+         "no change ?", "competitive pricing"}
+
+
+def compare(product):
+    new = load_costed_bom()
+    new = new[new["Product"] == product][["Component", "Component description", "Qty", "Unit cost", "Value"]]
+    new.columns = ["item", "description", "qty_new", "unit_new", "ext_new"]
+
+    old = load_old_bom()
+    old = old[(old["product"] == product) & old["unit_cost_avg"].notna()]
+    old = old[["item", "description", "qty", "unit_cost_avg", "ext_cost"]]
+    old.columns = ["item", "desc_old", "qty_old", "unit_old", "ext_old"]
+
+    m = new.merge(old, on="item", how="outer")
+    m["description"] = m["description"].fillna(m["desc_old"])
+    m["ext_new"] = m["ext_new"].fillna(0.0)
+    m["ext_old"] = m["ext_old"].fillna(0.0)
+    m["delta"] = m["ext_new"] - m["ext_old"]
+    m["status"] = "same"
+    m.loc[m["delta"] > 0.0005, "status"] = "UP"
+    m.loc[m["delta"] < -0.0005, "status"] = "DOWN"
+    m.loc[m["ext_old"].eq(0) & m["ext_new"].gt(0), "status"] = "NEW in BOM"
+    m.loc[m["ext_new"].eq(0) & m["ext_old"].gt(0), "status"] = "REMOVED from BOM"
+    total = m["delta"].sum()
+    m["share_of_change_pct"] = (m["delta"] / total * 100) if abs(total) > 1e-9 else 0.0
+    return m.sort_values("delta", key=lambda s: -s.abs()), total
+
+
+def reasons_for(item, pl):
+    """2026 price list rows for an item, with a quality flag."""
+    r = pl[(pl["item"] == item) & (pl["date"].dt.year == 2026)].sort_values(["supplier_raw", "date"])
+    out = []
+    for _, x in r.iterrows():
+        text = x["reason"].strip()
+        if x["no_reply_yellow"]:
+            flag = "NO REPLY YET"
+        elif text.lower() in VAGUE:
+            flag = "NO REASON RECORDED"
+        elif pd.isna(x["supplier"]):
+            flag = "SUPPLIER NOT IN SAP"
+        else:
+            flag = "ok"
+        out.append({
+            "supplier": x["supplier"] or x["supplier_raw"], "date": x["date"].date(),
+            "price": x["price"], "cur": x["currency"], "reason": text, "flag": flag,
+            "source": f'{x["source_file"]} | {x["source_sheet"]} | row {x["source_row"]}',
+        })
+    return out
+
+
+if __name__ == "__main__":
+    product = sys.argv[1] if len(sys.argv) > 1 else "200001"
+    top = int(sys.argv[2]) if len(sys.argv) > 2 else 5
+    cmp_, total = compare(product)
+    pl = load_pricelists()
+
+    print(f"Product {product}: old {cmp_['ext_old'].sum():.4f} -> new {cmp_['ext_new'].sum():.4f} MYR, "
+          f"change {total:+.4f}")
+    print("Items UP:", int((cmp_['status'] == 'UP').sum()),
+          " DOWN:", int((cmp_['status'] == 'DOWN').sum()))
+    cols = ["item", "description", "ext_old", "ext_new", "delta", "share_of_change_pct", "status"]
+    print(cmp_[cmp_["status"] != "same"][cols].round(4).to_string(index=False))
+
+    os.makedirs("data", exist_ok=True)
+    cmp_.to_csv(f"data\\compare_{product}.csv", index=False)
+
+    print(f"\nTop {top} contributors, with 2026 reasons:")
+    for _, r in cmp_[cmp_["status"] != "same"].head(top).iterrows():
+        print(f"\n{r['item']} {r['description']}  delta {r['delta']:+.4f} ({r['share_of_change_pct']:.1f}% of change)")
+        for x in reasons_for(r["item"], pl):
+            print(f"   [{x['flag']}] {x['supplier']} {x['date']} {x['price']} {x['cur']}: '{x['reason']}'")
+            print(f"        {x['source']}")
