@@ -11,3 +11,7 @@ exports/
 company_files/
 data/
 legacy-sap-image.tar
+
+# ...but the small sample is part of the repository (SUBMISSION.md 3.6)
+!sample_data/exports/
+!sample_data/company_files/

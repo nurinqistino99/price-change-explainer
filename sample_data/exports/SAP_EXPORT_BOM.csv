@@ -1,0 +1,61 @@
+Bill of Material Listing - Material/Plant;;;;;;;
+Plant: 1000   BOM usage: 1 (Production);;;;;;;
+Run date: 01.12.2026  08:15:42   Page 1;;;;;;;
+;;;;;;;
+Product;Product description;Item;Component;Component description;Qty;UoM;Valid from
+-------;-------------------;----;---------;---------------------;---;---;----------
+000000000000200001;RICE COOKER 1.8L                        ;0010;000000000000100005;SILICONE SEAL RING                      ;1,000;EA;01.01.2024
+000000000000200001;RICE COOKER 1.8L                        ;0020;000000000000100006;NYLON HANDLE                            ;1,000;EA;01.01.2024
+000000000000200001;RICE COOKER 1.8L                        ;0030;000000000000100009;INNER POT STAINLESS 304                 ;1,000;EA;01.01.2024
+000000000000200001;RICE COOKER 1.8L                        ;0040;000000000000100012;COPPER HEATING COIL 1500W               ;1,000;EA;01.01.2024
+000000000000200001;RICE COOKER 1.8L                        ;0050;000000000000100013;ALUMINIUM HEAT PLATE                    ;1,000;EA;01.01.2024
+000000000000200001;RICE COOKER 1.8L                        ;0060;000000000000100014;NON-STICK COATED PAN                    ;1,000;EA;01.01.2024
+000000000000200001;RICE COOKER 1.8L                        ;0070;000000000000100017;HEATING ELEMENT MICA                    ;1,000;EA;01.01.2024
+000000000000200001;RICE COOKER 1.8L                        ;0080;000000000000100018;AIR FRYER BASKET                        ;1,000;EA;01.01.2024
+000000000000200001;RICE COOKER 1.8L                        ;0090;000000000000100021;THERMOSTAT 85C                          ;1,000;EA;01.01.2024
+000000000000200001;RICE COOKER 1.8L                        ;0100;000000000000100022;THERMAL FUSE 192C                       ;1,000;EA;01.01.2024
+000000000000200001;RICE COOKER 1.8L                        ;0110;000000000000100028;NTC TEMPERATURE SENSOR                  ;1,000;EA;01.01.2024
+000000000000200001;RICE COOKER 1.8L                        ;0120;000000000000100029;RELAY 16A                               ;1,000;EA;01.01.2024
+000000000000200001;RICE COOKER 1.8L                        ;0130;000000000000100043;SCREW M4X12 PAN HEAD                    ;12,000;EA;01.01.2024
+000000000000200001;RICE COOKER 1.8L                        ;0140;000000000000100048;THERMAL PASTE                           ;3,000;G;01.01.2024
+000000000000200001;RICE COOKER 1.8L                        ;0150;000000000000100049;CERAMIC INSULATOR                       ;1,000;EA;01.01.2024
+*;;;Components for 000000000000200001:;15;;;
+*;;;Components for 000000000000200002:;16;;;
+
+Bill of Material Listing - Material/Plant;;;;;;;
+Plant: 1000   BOM usage: 1 (Production);;;;;;;
+Run date: 01.12.2026  08:15:42   Page 2;;;;;;;
+;;;;;;;
+Product;Product description;Item;Component;Component description;Qty;UoM;Valid from
+-------;-------------------;----;---------;---------------------;---;---;----------
+*;;;Components for 000000000000200003:;18;;;
+*;;;Components for 000000000000200004:;18;;;
+*;;;Components for 000000000000200005:;20;;;
+
+Bill of Material Listing - Material/Plant;;;;;;;
+Plant: 1000   BOM usage: 1 (Production);;;;;;;
+Run date: 01.12.2026  08:15:42   Page 3;;;;;;;
+;;;;;;;
+Product;Product description;Item;Component;Component description;Qty;UoM;Valid from
+-------;-------------------;----;---------;---------------------;---;---;----------
+*;;;Components for 000000000000200006:;16;;;
+*;;;Components for 000000000000200007:;19;;;
+
+Bill of Material Listing - Material/Plant;;;;;;;
+Plant: 1000   BOM usage: 1 (Production);;;;;;;
+Run date: 01.12.2026  08:15:42   Page 4;;;;;;;
+;;;;;;;
+Product;Product description;Item;Component;Component description;Qty;UoM;Valid from
+-------;-------------------;----;---------;---------------------;---;---;----------
+*;;;Components for 000000000000200008:;19;;;
+*;;;Components for 000000000000200009:;19;;;
+*;;;Components for 000000000000200010:;15;;;
+
+Bill of Material Listing - Material/Plant;;;;;;;
+Plant: 1000   BOM usage: 1 (Production);;;;;;;
+Run date: 01.12.2026  08:15:42   Page 5;;;;;;;
+;;;;;;;
+Product;Product description;Item;Component;Component description;Qty;UoM;Valid from
+-------;-------------------;----;---------;---------------------;---;---;----------
+*;;;Components for 000000000000200011:;19;;;
+*;;;Components for 000000000000200012:;20;;;
