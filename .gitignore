@@ -14,4 +14,4 @@ legacy-sap-image.tar
 
 # ...but the small sample is part of the repository (SUBMISSION.md 3.6)
 !sample_data/exports/
-!sample_data/company_files/
+!sample_data/company_files/.venv-build/
