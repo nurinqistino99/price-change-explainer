@@ -4,7 +4,8 @@ All numbers come from compare_bom.py (code). The LLM only writes the summary.
 If the LLM fails, a plain fallback answer is printed instead.
 
 Usage:  python src\\explain.py 200001 [top_items]
-Settings (.env or environment): LLM_API_KEY, LLM_MODEL, LLM_BASE_URL (optional)
+Settings (.env, environment or the app's settings.json): LLM_API_KEY, LLM_MODEL, LLM_BASE_URL
+explain_product() is used by both this command and the local web page (app.py).
 """
 import json
 import os
@@ -17,13 +18,13 @@ import urllib.request
 import pandas as pd
 
 import config
-from compare_bom import compare, reasons_for
+from compare_bom import compare, products, reasons_for
 from load_pricelists import load_pricelists
 from costing import load_shared, supplier_effects
 
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+ROOT = config.ROOT
 PROMPT_FILE = os.path.join(ROOT, "prompts", "explain_v2.txt")
-LOG_FILE = os.path.join(ROOT, "logs", "run_log.jsonl")
+LOG_FILE = os.path.join(config.writable_dir("logs"), "run_log.jsonl")
 
 
 def load_env():
@@ -31,10 +32,15 @@ def load_env():
 
 
 def build_payload(product, top):
+    """All facts for one product, worked out in code. top=0 means every changed item."""
     cmp_, total = compare(product)
+    if cmp_.empty:
+        raise ValueError(f"Product {product} is not in the SAP costed BOM or the old product BOM")
     pl = load_pricelists()
     shared = load_shared()
-    changed = cmp_[cmp_["status"] != "same"].head(top)
+    changed = cmp_[cmp_["status"] != "same"]
+    if top:
+        changed = changed.head(top)
     rid = 0
     items = []
     for _, r in changed.iterrows():
@@ -52,8 +58,13 @@ def build_payload(product, top):
                       "share_of_change_pct": round(r["share_of_change_pct"], 1),
                       "status": r["status"], "rows": rows,
                       "suppliers": supplier_effects(product, r["item"], float(qty), shared)})
-    return {"product": product, "old_total": round(cmp_["ext_old"].sum(), 4),
+    names = dict(products())
+    return {"product": product, "description": names.get(product, ""),
+            "old_total": round(cmp_["ext_old"].sum(), 4),
             "new_total": round(cmp_["ext_new"].sum(), 4), "change": round(total, 4),
+            "items_up": int((cmp_["status"] == "UP").sum()),
+            "items_down": int((cmp_["status"] == "DOWN").sum()),
+            "items_total": int(len(cmp_)),
             "items": items}
 
 
@@ -77,15 +88,18 @@ def fallback_text(p):
 
 
 def call_llm(system, payload):
-    base = os.environ.get("LLM_BASE_URL", "https://api.openai.com/v1").rstrip("/")
+    key = config.get("LLM_API_KEY")
+    if not key:
+        raise RuntimeError("no AI key set")
+    base = config.get("LLM_BASE_URL").rstrip("/")
     body = json.dumps({
-        "model": os.environ["LLM_MODEL"],
+        "model": config.get("LLM_MODEL"),
         "messages": [{"role": "system", "content": system},
                      {"role": "user", "content": json.dumps(payload, ensure_ascii=False)}],
     }).encode()
     req = urllib.request.Request(base + "/chat/completions", data=body, headers={
         "Content-Type": "application/json",
-        "Authorization": "Bearer " + os.environ["LLM_API_KEY"]})
+        "Authorization": "Bearer " + key})
     for attempt in range(3):
         try:
             with urllib.request.urlopen(req, timeout=60) as resp:
@@ -121,31 +135,45 @@ def log_run(entry):
         f.write(json.dumps(entry, ensure_ascii=False) + "\n")
 
 
-def main():
-    load_env()
-    product = sys.argv[1] if len(sys.argv) > 1 else "200001"
-    top = int(sys.argv[2]) if len(sys.argv) > 2 else 5
-    payload = build_payload(product, top)
-    system = open(PROMPT_FILE, encoding="utf-8").read()
+def explain_product(product, top=5, use_ai=True):
+    """Every changed item is shown; the AI summarises the `top` largest.
+    Returns a dict used by main() and by the web page."""
+    full = build_payload(product, 0)
+    payload = {**full, "items": full["items"][:top]}  # what the AI sees (same row ids)
+    result = {"payload": full, "facts": fallback_text(full), "ai_summary": None,
+              "status": "no_ai", "message": "", "usage": {}, "seconds": 0.0}
+    if not use_ai:
+        return result
     t0 = time.time()
     try:
+        system = open(PROMPT_FILE, encoding="utf-8").read()
         ai, usage = call_llm(system, payload)
         bad, badn = check_citations(ai, payload), check_numbers(ai, payload)
         if bad or badn:
-            text = fallback_text(payload) + (
-                f"\n\n(AI summary rejected: unknown rows {bad}, numbers not in data {badn})")
-            status = "rejected"
+            result.update(status="rejected", usage=usage,
+                          message=f"AI summary rejected: unknown rows {bad}, numbers not in data {badn}")
         else:
-            text = fallback_text(payload) + "\n\nSummary by theme (AI):\n" + ai
-            status = "ok"
+            result.update(status="ok", ai_summary=ai, usage=usage)
     except Exception as e:
-        text = f"(AI unavailable: {e}. Showing raw reasons.)\n\n" + fallback_text(payload)
-        usage, status = {}, "error"
-    secs = round(time.time() - t0, 2)
-    log_run({"product": product, "model": os.environ.get("LLM_MODEL"), "status": status,
-             "seconds": secs, "tokens": usage, "input": payload, "output": text})
+        result.update(status="error", message=f"AI unavailable: {e}. Showing raw reasons.")
+    result["seconds"] = round(time.time() - t0, 2)
+    log_run({"product": product, "model": config.get("LLM_MODEL"), "status": result["status"],
+             "seconds": result["seconds"], "tokens": result["usage"], "input": payload,
+             "output": result["ai_summary"] or result["message"]})
+    return result
+
+
+def main():
+    product = sys.argv[1] if len(sys.argv) > 1 else "200001"
+    top = int(sys.argv[2]) if len(sys.argv) > 2 else 5
+    r = explain_product(product, top)
+    text = r["facts"]
+    if r["status"] == "ok":
+        text += "\n\nSummary by theme (AI):\n" + r["ai_summary"]
+    elif r["message"]:
+        text += f"\n\n({r['message']})"
     print(text)
-    print(f"\n[{status}, {secs}s, tokens: {usage}]")
+    print(f"\n[{r['status']}, {r['seconds']}s, tokens: {r['usage']}]")
 
 
 if __name__ == "__main__":

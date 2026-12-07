@@ -43,6 +43,13 @@ def compare(product):
 _CONFLICTS = None
 
 
+def products():
+    """(product, description) for products in both the SAP costed BOM and the old product BOM."""
+    new = load_costed_bom()[["Product", "Product description"]].drop_duplicates()
+    old = set(load_old_bom()["product"])
+    return [(p, d) for p, d in new.itertuples(index=False) if p in old]
+
+
 def price_conflicts(pl):
     """(item, supplier, date) -> message, for 2026 price-list rows whose price differs from
     the SAP condition valid on that date by more than SAP's 2-decimal rounding."""
