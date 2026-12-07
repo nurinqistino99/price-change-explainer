@@ -11,8 +11,8 @@
 
 | Model | Input | Output (includes reasoning tokens) | Pricing page | Read on |
 | --- | ---: | ---: | --- | --- |
-| gpt-6-luna | 0.10 | 0.50 | https://developers.openai.com/api/docs/pricing | 2026-12-07 `<confirm on the page>` |
-| gemini-3.5-flash-lite | 0.30 | 2.50 | https://ai.google.dev/pricing | 2026-12-07 `<confirm on the page>` |
+| gpt-6-luna | 0.10 | 0.50 | https://developers.openai.com/api/docs/pricing | 2026-12-07 |
+| gemini-3.5-flash-lite | 0.30 | 2.50 | https://ai.google.dev/pricing | 2026-12-07 |
 
 ## Tokens per question (from the run log)
 

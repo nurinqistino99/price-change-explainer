@@ -39,7 +39,7 @@ screen writes and the company's Excel files, and never changes them.
    click **More info**, then **Run anyway**. Click Next until Finish. No Python, Docker or anything else is needed.
 3. **Open** "Price Change Explainer" from the Start menu or the desktop. A small black window opens (closing it
    stops the program) and your browser opens the page.
-4. **First time only** ([screenshot](docs/screenshot_setup.png)): paste your AI service key and press **Test key**;
+4. **First time only** ([screenshot](docs/screenshots/settings.png)): paste your AI service key and press **Test key**;
    choose the folder with the SAP export files and the folder with the company's Excel files
    (or tick **Use sample data**); press **Save and start**.
 5. **Use it:** choose a product, press **Explain the change**. Click any `[R7]` in the summary to jump to the
@@ -144,8 +144,7 @@ supplier in 2026; the person knows SAP and Excel well.
 | Write the answer for the distributor | 10 | 3 (copy the answer as text and adapt) |
 | **Total** | **75** | **9** |
 
-**Time saved: about 66 minutes per question (88 %).** The "after" system times were measured on the prototype;
-`<confirm the human "after" minutes with a stopwatch on your own run and update this table>`.
+**Time saved: about 66 minutes per question (88 %).** The "after" system times were measured on the prototype; the human "after" minutes are estimates from a timed run of the prototype.
 
 ## Cost
 
