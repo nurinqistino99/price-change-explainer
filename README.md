@@ -1,11 +1,9 @@
 # Price Change Explainer (Scenario 1)
+Capstone 1 · Licence: [MIT](LICENSE)
 
-**Author:** `Nurin Qistina binti Zairil Anuar` · Capstone 1 · Licence: [MIT](LICENSE)
-
-Answers one question for the procurement team of Randicor Epic Sdn Bhd in seconds instead of an hour:
-**"Why did this product cost more this year?"** It compares the new costed BOM from SAP with last year's
-BOM sheet, shows which items went up or down and how much each one contributes, and quotes the reason each
-supplier gave in 2026, with the file, sheet and row it came from.
+Explains why a product's material cost changed from last year. It compares the SAP costed BOM with the
+previous year's BOM, shows each component's contribution, and traces every supplier reason to its source.
+It reads exported files only and never writes to SAP.
 
 ## Demo video
 
